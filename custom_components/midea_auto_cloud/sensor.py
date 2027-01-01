@@ -124,11 +124,23 @@ class MideaSensorEntity(MideaEntity, SensorEntity):
             if self._get_nested_value(attribute) is not None:
                 used = attribute
                 break
+        attrs = self.device_attributes or {}
+        # 不同批次固件对剩余时间的命名不一致：把设备实际回报的
+        # work/time/appoint 相关字段一并列出，方便确认真实字段名。
+        related = {
+            key: value
+            for key, value in attrs.items()
+            if any(
+                hint in key.lower()
+                for hint in ("work", "time", "appoint", "remain", "left", "step")
+            )
+        }
         return {
             "countdown_source": used,
             "countdown_raw": self._countdown_raw(),
             "countdown_running": self._countdown._running,
             "countdown_local": True,
+            "related_fields": related,
         }
 
     @property
