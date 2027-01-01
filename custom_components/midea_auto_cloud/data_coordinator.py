@@ -5,8 +5,11 @@ import logging
 import random
 import time
 import traceback
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
+
+from homeassistant.util import dt as dt_util
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -22,6 +25,24 @@ _LOGGER = logging.getLogger(__name__)
 
 # 连续轮询失败达到该次数后，将实体标记为不可用（成功一次即恢复）
 MAX_CONSECUTIVE_POLL_FAILURES = 3
+
+# 控制受理后的“陈旧读数窗口”。云端在命令送达后仍会返回命令前的快照，
+# 原逻辑一见到不同值就立即解除期望锁，UI 先变、闪回旧状态、再变回来。
+# 这段时间内的不同值按迟到读数丢弃，不覆盖乐观状态。
+DEFAULT_EXPECT_HOLD = 6.0
+# 窗口结束后，仍需连续观察到的相反读数次数才认定为真实回滚/拒绝。
+DEFAULT_EXPECT_MISMATCHES = 2
+
+
+@dataclass
+class _Expectation:
+    """One optimistic field waiting for the device to confirm it."""
+
+    value: Any
+    expiry: float
+    hold_until: float
+    mismatches: int = 0
+    cancel: CALLBACK_TYPE | None = None
 
 
 class MideaDeviceData(NamedTuple):
@@ -72,6 +93,12 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         )
         self.device = device
         self.state_update_muted: CALLBACK_TYPE | None = None
+        # attribute -> _Expectation
+        self._expected_attributes: dict[str, _Expectation] = {}
+        # attribute -> monotonic deadline；只抑制显示，不提供目标值。
+        # 用于"命令发出后从属状态字段会滞后几秒"的场景（如空气炸锅
+        # work_switch 变了但 work_status/cur_step 还在旧步骤）。
+        self._masked_attributes: dict[str, float] = {}
         self._device_id = device.device_id
         self._cloud = cloud
         self._last_cloud_poll: dict[str, datetime | None] = {}
@@ -195,13 +222,138 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
 
         self.state_update_muted = async_call_later(self.hass, 10, unmute)
 
+    @staticmethod
+    def _values_equal(expected: Any, actual: Any) -> bool:
+        """Compare control values without requiring identical Python types."""
+        if expected == actual:
+            return True
+        try:
+            return float(expected) == float(actual)
+        except (TypeError, ValueError):
+            return False
+
+    def _clear_expected_attribute(self, key: str) -> None:
+        """Release one optimistic field and cancel its expiry timer."""
+        entry = self._expected_attributes.pop(key, None)
+        if entry and entry.cancel is not None:
+            entry.cancel()
+
+    def _expect_attributes(
+        self,
+        attributes: dict[str, Any],
+        ttl: float = 12.0,
+        hold: float = DEFAULT_EXPECT_HOLD,
+    ) -> None:
+        """Keep selected fields optimistic until the device confirms them.
+
+        The old global mute discarded every callback for ten seconds. That
+        could hide unrelated device changes and also prevented a real
+        rejection/rollback from reaching the UI. Field-level expectations
+        only suppress values that are still pending for the just-sent
+        command.
+
+        ``hold`` keeps the optimistic value through the stale-read window
+        right after the command is accepted (App behaves the same way: it
+        shows the new state and ignores the pre-command snapshot).
+        """
+        now = time.monotonic()
+        for key, value in attributes.items():
+            self._clear_expected_attribute(key)
+            expiry = now + ttl
+
+            @callback
+            def expire(_now: datetime, attr: str = key) -> None:
+                current = self._expected_attributes.get(attr)
+                if current and current.expiry <= time.monotonic():
+                    self._expected_attributes.pop(attr, None)
+
+            cancel = async_call_later(self.hass, ttl, expire)
+            self._expected_attributes[key] = _Expectation(
+                value=value,
+                expiry=expiry,
+                hold_until=now + hold,
+                cancel=cancel,
+            )
+
+    def mask_attributes(self, keys, ttl: float = 12.0) -> None:
+        """Suppress inbound updates for trailing fields after a command.
+
+        Unlike ``_expect_attributes`` this carries no target value: the
+        fields are derived from the command on the device side and only
+        lag. Suppressing them for ``ttl`` keeps the accepted状态 on screen
+        instead of flashing the pre-command step/status back.
+        """
+        if not keys:
+            return
+        if isinstance(keys, str):
+            keys = [keys]
+        deadline = time.monotonic() + ttl
+        for key in keys:
+            self._masked_attributes[key] = max(
+                self._masked_attributes.get(key, 0.0), deadline
+            )
+
+    def _is_masked(self, key: str, now: float) -> bool:
+        deadline = self._masked_attributes.get(key)
+        if deadline is None:
+            return False
+        if now >= deadline:
+            self._masked_attributes.pop(key, None)
+            return False
+        return True
+
+    def _apply_expected_attributes(self, status: dict[str, Any]) -> dict[str, Any]:
+        """Merge confirmed fields and drop stale pending values.
+
+        Returns the fields that should still be written to the device state.
+        A matching value releases the expectation. A different value inside
+        the stale-read window (or before it repeats
+        ``DEFAULT_EXPECT_MISMATCHES`` times) is a late pre-command snapshot
+        and is dropped without touching the optimistic state, so the card no
+        longer flashes back. Repeated disagreement after the window is a real
+        device response and must overwrite the optimistic value.
+        """
+        now = time.monotonic()
+        accepted: dict[str, Any] = {}
+        for key, value in status.items():
+            if self._is_masked(key, now):
+                # 从属字段的迟到更新：丢弃，保持已受理状态
+                continue
+            expected = self._expected_attributes.get(key)
+            if expected is None:
+                accepted[key] = value
+                continue
+
+            if now >= expected.expiry:
+                self._clear_expected_attribute(key)
+                accepted[key] = value
+            elif self._values_equal(expected.value, value):
+                self._clear_expected_attribute(key)
+                accepted[key] = value
+            elif now < expected.hold_until:
+                # 陈旧读数窗口：丢弃，继续显示已受理的状态
+                continue
+            else:
+                expected.mismatches += 1
+                if expected.mismatches < DEFAULT_EXPECT_MISMATCHES:
+                    continue
+                self._clear_expected_attribute(key)
+                accepted[key] = value
+        return accepted
+
     def _device_update_callback(self, status: dict) -> None:
         """Callback for device status updates."""
         if self.state_update_muted:
+            # Preserve the legacy short global guard for raw subscriptions.
+            # Expected fields are still tracked independently so a later
+            # confirmation can release the optimistic value.
+            self._apply_expected_attributes(status)
             return
-        
+
+        accepted = self._apply_expected_attributes(status)
+
         # Update device attributes (allow new keys to be added)
-        for key, value in status.items():
+        for key, value in accepted.items():
             self.device.attributes[key] = value
 
         # During poll_device_state the coordinator will snapshot/notify itself.
@@ -238,7 +390,13 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
     async def poll_device_state(self) -> MideaDeviceData:
         """Poll device state."""
         if self.state_update_muted:
-            return self.data
+            # The global guard is only a short legacy subscription suppressor.
+            # A scheduled poll must still run so expected fields can be
+            # confirmed and stale optimistic values can be released.
+            _LOGGER.debug(
+                "Midea state subscription is muted; continuing scheduled poll for %s",
+                self._device_id,
+            )
 
         if self._cloud_only and not self._poll_guard.paused:
             self.update_interval = (
@@ -279,6 +437,15 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             _LOGGER.error(f"Error polling cloud stats: {e}")
 
         try:
+            # Apply expected-field semantics to the polled state before building
+            # the snapshot. A matching value releases the optimistic lock; a
+            # different value is authoritative and replaces it.
+            if not self._poll_guard.paused:
+                fresh = self._apply_expected_attributes(
+                    dict(self.device.attributes)
+                )
+                self.device.attributes.update(fresh)
+
             # Return a fresh snapshot; DataUpdateCoordinator notifies listeners
             # (always_update=True). Do not call async_set_updated_data here —
             # that would nest a manual update inside an active refresh.
@@ -821,7 +988,9 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             self._start_fast_poll()
         # 更新所有属性到本地状态（包括有默认值的变量）
         self.device.attributes.update(attributes)
-        self.mute_state_update_for_a_while()
+        # Only protect the fields sent to the cloud. Calculated/default-only
+        # local fields are not expected device acknowledgements.
+        self._expect_attributes(attributes_to_send)
         # Push a fresh snapshot so the optimistic value lands in coordinator.data
         # (entities read coordinator.data.attributes, which is now a copy).
         self.async_set_updated_data(self._snapshot())
@@ -866,7 +1035,7 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                 if success:
                     # 更新本地状态
                     self.device.attributes.update(control)
-                    self.mute_state_update_for_a_while()
+                    self._expect_attributes(control)
                     self._start_fast_poll()
                     self.async_set_updated_data(self._snapshot())
                     return True
@@ -921,7 +1090,8 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                 if success:
                     # 更新本地状态 - 使用类似poll_central的解析方法
                     await self._update_switch_status_from_control(control)
-                    self.mute_state_update_for_a_while()
+                    expected = self._switch_expected_attributes(control)
+                    self._expect_attributes(expected)
                     self._start_fast_poll()
                     self.async_set_updated_data(self._snapshot())
                     return True
@@ -940,26 +1110,24 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             MideaLogger.warning(f"Error sending switch control to {self.device.device_name}: {e}")
             return False
 
+    def _switch_expected_attributes(self, control: dict) -> dict[str, str]:
+        """Return switch attributes that must be confirmed by a later poll."""
+        endpoint_id = control.get("endpoint", 1)
+        onoff_value = "1" if str(control.get("run_mode", "0")) == "1" else "0"
+        return {
+            f"endpoint_{endpoint_id}_OnOff": onoff_value,
+            "OnOff": onoff_value,
+        }
+
     async def _update_switch_status_from_control(self, control: dict) -> None:
         """根据控制命令更新开关状态，参照poll_central的解析方法"""
         try:
-            # 获取endpoint ID
-            endpoint_id = control.get("endpoint", 1)
-            run_mode = control.get("run_mode", "0")
-            
-            # 模拟endlist数据结构来更新状态
-            # 根据run_mode设置OnOff状态
-            onoff_value = "1" if run_mode == "1" else "0"
-            
-            # 更新endpoint特定的状态属性
-            attr_key = f"endpoint_{endpoint_id}_OnOff"
-            self.device._attributes[attr_key] = onoff_value
-            
-            # 同时更新兼容性属性
-            self.device._attributes["OnOff"] = onoff_value
-            
+            expected = self._switch_expected_attributes(control)
+            for attr_key, onoff_value in expected.items():
+                self.device._attributes[attr_key] = onoff_value
+
             # MideaLogger.debug(f"Updated switch status for endpoint {endpoint_id}: OnOff={onoff_value}")
-            
+
         except Exception as e:
             MideaLogger.warning(f"Error updating switch status from control: {e}")
 

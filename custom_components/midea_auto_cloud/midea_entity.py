@@ -382,7 +382,9 @@ class MideaEntity(CoordinatorEntity[MideaDataUpdateCoordinator], Entity):
 
     async def publish_command_from_current_state(self) -> None:
         """Publish commands to the device from current state."""
-        self.coordinator.mute_state_update_for_a_while()
+        # Do not globally mute state updates here. The coordinator records
+        # expected fields only after the cloud accepts the command, allowing
+        # unrelated device pushes and real rollbacks to reach HA.
         self.coordinator.async_update_listeners()
         await self._debounced_publish_command.async_call()
 
@@ -392,6 +394,11 @@ class MideaEntity(CoordinatorEntity[MideaDataUpdateCoordinator], Entity):
 
     async def async_set_attributes(self, attributes: dict) -> None:
         """Set multiple device attributes."""
+        # 命令发出后，从属状态字段在设备侧会滞后：先压制这些字段的迟到
+        # 更新，避免卡片"变一下→闪回→再变一下"。
+        related = self._config.get("related_fields")
+        if related:
+            self.coordinator.mask_attributes(related)
         await self.coordinator.async_set_attributes(attributes)
 
     async def _async_send_pre_command(self) -> None:

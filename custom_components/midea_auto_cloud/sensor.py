@@ -1,9 +1,13 @@
+from datetime import timedelta
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import Platform, UnitOfTemperature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 
+from .countdown import LocalCountdown
 from .midea_entity import MideaEntity
 from .platform_setup import async_setup_platform_entities
 
@@ -47,10 +51,85 @@ class MideaSensorEntity(MideaEntity, SensorEntity):
         # Optional scaling for devices whose raw status value is not in the
         # unit reported by the cloud (e.g. water pressure sent in 0.1 bar steps).
         self._value_scale = self._config.get("value_scale")
+        # 本地倒计时（空气炸锅/烤箱等剩余时间）：云端只给低频样本，
+        # 显示层按本地时间递减，避免为倒计时把轮询打到秒级。
+        self._countdown_cfg = self._config.get("countdown") or {}
+        self._countdown_sources = self._countdown_cfg.get("source") or []
+        if isinstance(self._countdown_sources, str):
+            self._countdown_sources = [self._countdown_sources]
+        self._countdown_running_when = self._countdown_cfg.get("running_when") or {}
+        self._countdown = LocalCountdown() if self._countdown_cfg else None
+        self._countdown_unsub = None
         if "suggested_display_precision" in self._config:
             self._attr_suggested_display_precision = self._config["suggested_display_precision"]
         if "options" in self._config:
             self._attr_options = self._config["options"]
+
+    def _countdown_raw(self):
+        """Return the first present remaining-seconds attribute."""
+        for attribute in self._countdown_sources:
+            value = self._get_nested_value(attribute)
+            if value is not None:
+                return value
+        return None
+
+    def _countdown_running(self, raw) -> bool:
+        """Whether the device is currently counting down."""
+        conditions = self._countdown_running_when
+        if conditions:
+            for attribute, allowed in conditions.items():
+                if not isinstance(allowed, (list, tuple, set)):
+                    allowed = [allowed]
+                current = self._get_nested_value(attribute)
+                if current is None:
+                    return False
+                if str(current) not in {str(item) for item in allowed}:
+                    return False
+            return True
+        try:
+            return raw is not None and float(raw) > 0
+        except (TypeError, ValueError):
+            return False
+
+    async def async_added_to_hass(self) -> None:
+        """Start the one-second display tick for local countdowns."""
+        await super().async_added_to_hass()
+        if self._countdown is None:
+            return
+
+        @callback
+        def _tick(_now) -> None:
+            # 只在真正倒计时期间每秒刷新，空闲时完全不写状态。
+            if self._countdown.active:
+                self.async_write_ha_state()
+
+        self._countdown_unsub = async_track_time_interval(
+            self.hass, _tick, timedelta(seconds=1)
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the display tick."""
+        if self._countdown_unsub is not None:
+            self._countdown_unsub()
+            self._countdown_unsub = None
+        await super().async_will_remove_from_hass()
+
+    @property
+    def extra_state_attributes(self):
+        """Expose the cloud sample behind a local countdown (for debugging)."""
+        if self._countdown is None:
+            return None
+        used = None
+        for attribute in self._countdown_sources:
+            if self._get_nested_value(attribute) is not None:
+                used = attribute
+                break
+        return {
+            "countdown_source": used,
+            "countdown_raw": self._countdown_raw(),
+            "countdown_running": self._countdown._running,
+            "countdown_local": True,
+        }
 
     @property
     def native_unit_of_measurement(self):
@@ -72,6 +151,14 @@ class MideaSensorEntity(MideaEntity, SensorEntity):
     @property
     def native_value(self):
         """Return the native value of the sensor."""
+        # 倒计时传感器：以云端样本锚定，按本地时间递减
+        if self._countdown is not None:
+            raw = self._countdown_raw()
+            running = self._countdown_running(raw)
+            self._countdown.observe(raw, running)
+            remaining = self._countdown.remaining()
+            return None if remaining is None else int(round(remaining))
+
         # Use attribute from config if available, otherwise fall back to entity_key
         attribute = self._config.get("attribute", self._entity_key)
         value = self._get_nested_value(attribute)
