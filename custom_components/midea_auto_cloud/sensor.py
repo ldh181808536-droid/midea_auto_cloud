@@ -74,18 +74,27 @@ class MideaSensorEntity(MideaEntity, SensorEntity):
         return None
 
     def _countdown_running(self, raw) -> bool:
-        """Whether the device is currently counting down."""
+        """Whether the device is currently counting down.
+
+        门控字段可能存在也可能不存在（不同固件上报的物模型不同）：
+        只有门控字段确实存在且明确不匹配时才判定为停止，
+        字段缺失时退回"剩余时间 > 0 即视为运行中"，避免倒计时完全不跑。
+        """
         conditions = self._countdown_running_when
         if conditions:
+            evaluated = True
+            matched = True
             for attribute, allowed in conditions.items():
-                if not isinstance(allowed, (list, tuple, set)):
-                    allowed = [allowed]
                 current = self._get_nested_value(attribute)
                 if current is None:
-                    return False
+                    evaluated = False
+                    continue
+                if not isinstance(allowed, (list, tuple, set)):
+                    allowed = [allowed]
                 if str(current) not in {str(item) for item in allowed}:
-                    return False
-            return True
+                    matched = False
+            if evaluated:
+                return matched
         try:
             return raw is not None and float(raw) > 0
         except (TypeError, ValueError):
