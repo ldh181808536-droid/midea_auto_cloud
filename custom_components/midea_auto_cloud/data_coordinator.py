@@ -2,6 +2,8 @@
 
 import copy
 import logging
+import random
+import time
 import traceback
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
@@ -10,10 +12,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .core.device import MiedaDevice
 from .core.logger import MideaLogger
+from .poll_guard import PollGuard, is_poll_blocked
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,13 +42,27 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         cloud=None,
     ) -> None:
         """Initialize the coordinator."""
+        cloud_only = getattr(device, "_ip_address", None) is None and cloud is not None
+        self._cloud_only = cloud_only
+        self._fast_until = 0.0
+        self._fast_poll_interval = timedelta(seconds=2)
+        self._fast_poll_duration = 30
+        self._poll_guard = PollGuard(
+            hass,
+            f"midea_{device.device_id}",
+            device.device_name or f"美的设备 {device.device_id}",
+        )
         super().__init__(
             hass,
             _LOGGER,
             config_entry=config_entry,
             name=f"{device.device_name} ({device.device_id})",
             update_method=self.poll_device_state,
-            update_interval=timedelta(seconds=device._refresh_interval),
+            update_interval=(
+                self._idle_interval()
+                if cloud_only
+                else timedelta(seconds=device._refresh_interval)
+            ),
             # Must be True: our data payload references the device's attribute
             # dict. We now emit a fresh snapshot copy each push (see _snapshot),
             # but always_update=True also guarantees listeners are refreshed on
@@ -64,6 +81,45 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         self._polling = False
         # 连续轮询失败计数：会话失效/设备离线时不再假装一切正常
         self._consecutive_poll_failures = 0
+
+    @staticmethod
+    def _idle_interval() -> timedelta:
+        """云端设备空闲 21~45 分钟随机一次。"""
+        return timedelta(seconds=random.randint(21 * 60, 45 * 60))
+
+    def _start_fast_poll(self) -> None:
+        """控制后短时 2 秒快轮，随后回到 21~45 分钟随机。"""
+        if self._poll_guard.paused or not self._cloud_only:
+            return
+        self._fast_until = time.monotonic() + self._fast_poll_duration
+        self.update_interval = self._fast_poll_interval
+
+    async def _async_pause_poll(self, reason: Any) -> None:
+        """拒绝/黑名单时停止自动轮询并推送告警。"""
+        self._fast_until = 0.0
+        self.update_interval = None
+        await self._poll_guard.async_pause(reason)
+
+    async def async_manual_refresh(self) -> None:
+        """手动刷新：恢复轮询后再拉取一次。"""
+        self._fast_until = 0.0
+        self._poll_guard.reset()
+        self.update_interval = (
+            self._idle_interval()
+            if self._cloud_only
+            else timedelta(seconds=self.device._refresh_interval)
+        )
+        await self.async_refresh()
+
+    def _apply_next_interval(self) -> None:
+        if self._poll_guard.paused:
+            self.update_interval = None
+        elif not self._cloud_only:
+            self.update_interval = timedelta(seconds=self.device._refresh_interval)
+        elif time.monotonic() < self._fast_until:
+            self.update_interval = self._fast_poll_interval
+        else:
+            self.update_interval = self._idle_interval()
 
     async def _async_setup(self) -> None:
         """Set up the coordinator."""
@@ -184,6 +240,13 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         if self.state_update_muted:
             return self.data
 
+        if self._cloud_only and not self._poll_guard.paused:
+            self.update_interval = (
+                self._fast_poll_interval
+                if time.monotonic() < self._fast_until
+                else self._idle_interval()
+            )
+
         refresh_ok = True
         self._polling = True
         try:
@@ -198,6 +261,9 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             else:
                 refresh_ok = await self.device.refresh_status()
         except Exception as e:
+            if is_poll_blocked(e):
+                await self._async_pause_poll(e)
+                raise UpdateFailed(f"美的美居轮询已暂停: {e}") from e
             refresh_ok = False
             traceback.print_exc()
             _LOGGER.error(f"Error polling device state: {e}")
@@ -216,10 +282,14 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             # Return a fresh snapshot; DataUpdateCoordinator notifies listeners
             # (always_update=True). Do not call async_set_updated_data here —
             # that would nest a manual update inside an active refresh.
+            if self._poll_guard.paused:
+                self._poll_guard.reset()
+            self._apply_next_interval()
             return self._snapshot()
         except Exception as e:
             traceback.print_exc()
             _LOGGER.error(f"Error building device snapshot: {e}")
+            self._apply_next_interval()
             return self._snapshot(available=False)
     
     async def _poll_screen_switch_state(self) -> None:
@@ -724,7 +794,16 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         
         # 只发送没有默认值的属性到云端
         if attributes_to_send:
-            if not await self.device.set_attributes(attributes_to_send):
+            try:
+                sent = await self.device.set_attributes(attributes_to_send)
+            except Exception as err:
+                if is_poll_blocked(err):
+                    await self._async_pause_poll(err)
+                    raise HomeAssistantError(
+                        f"美的美居拒绝访问，已暂停自动轮询: {err}"
+                    ) from err
+                raise
+            if not sent:
                 # 控制未送达（会话失效/设备离线）：如实报错，
                 # 不做乐观镜像，避免 UI 显示一个设备从未收到的状态。
                 _LOGGER.warning(
@@ -739,6 +818,7 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                 )
             # 控制送达说明云端会话与设备均正常，清零失败计数
             self._track_poll_result(True)
+            self._start_fast_poll()
         # 更新所有属性到本地状态（包括有默认值的变量）
         self.device.attributes.update(attributes)
         self.mute_state_update_for_a_while()
@@ -754,6 +834,8 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         except ValueError as e:
             _LOGGER.error(f"Invalid command body: {e}")
             raise
+        self._start_fast_poll()
+        await self.async_request_refresh()
 
     async def async_send_central_ac_control(self, control: dict) -> bool:
         """发送中央空调控制命令"""
@@ -785,6 +867,7 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                     # 更新本地状态
                     self.device.attributes.update(control)
                     self.mute_state_update_for_a_while()
+                    self._start_fast_poll()
                     self.async_set_updated_data(self._snapshot())
                     return True
                 else:
@@ -794,6 +877,11 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                 MideaLogger.warning("Cloud service not available for central AC control")
                 return False
         except Exception as e:
+            if is_poll_blocked(e):
+                await self._async_pause_poll(e)
+                raise HomeAssistantError(
+                    f"美的美居拒绝访问，已暂停自动轮询: {e}"
+                ) from e
             MideaLogger.warning(f"Error sending control to {self.device.device_name}: {e}")
             return False
 
@@ -834,6 +922,7 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                     # 更新本地状态 - 使用类似poll_central的解析方法
                     await self._update_switch_status_from_control(control)
                     self.mute_state_update_for_a_while()
+                    self._start_fast_poll()
                     self.async_set_updated_data(self._snapshot())
                     return True
                 else:
@@ -843,6 +932,11 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                 MideaLogger.warning("Cloud service not available for switch control")
                 return False
         except Exception as e:
+            if is_poll_blocked(e):
+                await self._async_pause_poll(e)
+                raise HomeAssistantError(
+                    f"美的美居拒绝访问，已暂停自动轮询: {e}"
+                ) from e
             MideaLogger.warning(f"Error sending switch control to {self.device.device_name}: {e}")
             return False
 

@@ -2,9 +2,13 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.const import Platform
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .const import DOMAIN
 from .core.logger import MideaLogger
+from .data_coordinator import MideaDataUpdateCoordinator
 from .midea_entity import MideaEntity
 from .platform_setup import async_setup_platform_entities
 
@@ -24,6 +28,38 @@ async def async_setup_entry(
             coordinator, device, manufacturer, rationale, entity_key, ecfg
         ),
     )
+    account_bucket = (
+        hass.data.get(DOMAIN, {}).get("accounts", {}).get(config_entry.entry_id)
+    )
+    if account_bucket:
+        async_add_entities(
+            MideaRefreshButton(coordinator)
+            for coordinator in account_bucket.get("coordinator_map", {}).values()
+            if coordinator is not None
+        )
+
+
+class MideaRefreshButton(CoordinatorEntity[MideaDataUpdateCoordinator], ButtonEntity):
+    """Trigger an immediate cloud poll for this Midea device."""
+
+    _attr_has_entity_name = True
+    _attr_name = "立即刷新"
+    _attr_icon = "mdi:refresh"
+
+    def __init__(self, coordinator: MideaDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        device = coordinator.device
+        self._attr_unique_id = f"{DOMAIN}.{device.device_id}_manual_refresh".lower()
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, str(device.device_id))},
+            model=getattr(device, "model", None),
+            serial_number=getattr(device, "sn", None),
+            manufacturer="Midea",
+            name=device.device_name,
+        )
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_manual_refresh()
 
 
 class MideaButtonEntity(MideaEntity, ButtonEntity):
