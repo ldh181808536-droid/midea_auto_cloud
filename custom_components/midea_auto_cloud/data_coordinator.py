@@ -120,6 +120,9 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             return
         self._fast_until = time.monotonic() + self._fast_poll_duration
         self.update_interval = self._fast_poll_interval
+        # update_interval 的 setter 不会重排已经注册的定时器，
+        # 必须显式重排，否则快轮要等旧的长轮询定时器到期才生效。
+        self._schedule_refresh()
 
     async def _async_pause_poll(self, reason: Any) -> None:
         """拒绝/黑名单时停止自动轮询并推送告警。"""
@@ -339,6 +342,9 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
                     continue
                 self._clear_expected_attribute(key)
                 accepted[key] = value
+        if self._cloud_only and not self._expected_attributes and self._fast_until:
+            # 设备已经确认控制结果，不再继续 2 秒快轮；下一次轮询回到空闲间隔。
+            self._fast_until = 0.0
         return accepted
 
     def _device_update_callback(self, status: dict) -> None:
