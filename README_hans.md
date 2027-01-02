@@ -24,6 +24,7 @@
 - T0x17 智能晾衣架
 - T0x21 中央空调网关
 - T0x24 电压力锅
+- T0x33 空气炸锅（MF-KZC6502XM 本地菜单/启动定制示例，见 [examples/airfryer_MF-KZC6502XM](examples/airfryer_MF-KZC6502XM/README.md)）
 - T0x26 浴霸 
 - T0x35 美居两键（SN8 `M0400008`）和三键（SN8 `M0400009`）智能墙壁开关，继电器模式下每个按键均可独立开关。
 - T0x3D 电热水瓶
@@ -130,6 +131,10 @@ Profile 示例（`mode: extend` 在内置 mapping 上合并；`replace` 整表�
 `entities` 下平台键使用字符串（`climate` / `switch` 等）。overlay 中某键设为 `null` 可删除内置对应项。
 
 自定义 profile 在你这边验证可用后，欢迎把可复用的片段整理进 `device_mapping/`（按 `device_type` / `sn8` / `subtype`）并发起 Pull Request，方便更多用户直接受益；外部 overlay 本身不保证与上游内置 mapping 长期一致。
+
+## 设备定制示例
+
+- 美的空气炸锅 MF-KZC6502XM（T0x33）：本地菜单预设温时、开始/暂停/继续/停止、空气炸锅看板卡片，见 [examples/airfryer_MF-KZC6502XM](examples/airfryer_MF-KZC6502XM/README.md)。
 
 ## 捐赠
 

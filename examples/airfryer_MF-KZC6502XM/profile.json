@@ -1,0 +1,881 @@
+{
+  "profile": "midea_air_fryer_t0x33_ctrl",
+  "device_type": "T0x33",
+  "mode": "replace",
+  "mapping": {
+    "centralized": [
+      "work_switch",
+      "flag_modify_temp_enable",
+      "flag_modify_time_enable",
+      "flag_turn_enable",
+      "flag_turn_over_enable",
+      "flag_light_enable",
+      "flag_modify_turn_enable",
+      "flag_modify_light_enable",
+      "flag_preheat_enable"
+    ],
+    "entities": {
+      "sensor": {
+        "current_temp": {
+          "name": "当前温度",
+          "device_class": "temperature",
+          "state_class": "measurement",
+          "unit_of_measurement": "°C"
+        },
+        "target_temp": {
+          "name": "目标温度",
+          "device_class": "temperature",
+          "state_class": "measurement",
+          "unit_of_measurement": "°C"
+        },
+        "remain_work_time_sec": {
+          "name": "剩余工作时间",
+          "device_class": "duration",
+          "unit_of_measurement": "s"
+        },
+        "set_work_time_sec": {
+          "name": "设定工作时间",
+          "device_class": "duration",
+          "unit_of_measurement": "s"
+        },
+        "work_status": {
+          "name": "工作状态"
+        },
+        "work_mode": {
+          "name": "工作模式"
+        },
+        "menu_type": {
+          "name": "菜单类型"
+        },
+        "fire_power": {
+          "name": "火力"
+        },
+        "motor_speed": {
+          "name": "风扇转速"
+        },
+        "error_code": {
+          "name": "错误码"
+        }
+      },
+      "select": {
+        "target_temp_select": {
+          "name": "目标温度调节",
+          "attribute": "local_target_temp",
+          "default_value": "180",
+          "options": {
+            "40℃": {
+              "local_target_temp": "40"
+            },
+            "45℃": {
+              "local_target_temp": "45"
+            },
+            "50℃": {
+              "local_target_temp": "50"
+            },
+            "55℃": {
+              "local_target_temp": "55"
+            },
+            "60℃": {
+              "local_target_temp": "60"
+            },
+            "65℃": {
+              "local_target_temp": "65"
+            },
+            "70℃": {
+              "local_target_temp": "70"
+            },
+            "75℃": {
+              "local_target_temp": "75"
+            },
+            "80℃": {
+              "local_target_temp": "80"
+            },
+            "85℃": {
+              "local_target_temp": "85"
+            },
+            "90℃": {
+              "local_target_temp": "90"
+            },
+            "95℃": {
+              "local_target_temp": "95"
+            },
+            "100℃": {
+              "local_target_temp": "100"
+            },
+            "105℃": {
+              "local_target_temp": "105"
+            },
+            "110℃": {
+              "local_target_temp": "110"
+            },
+            "115℃": {
+              "local_target_temp": "115"
+            },
+            "120℃": {
+              "local_target_temp": "120"
+            },
+            "125℃": {
+              "local_target_temp": "125"
+            },
+            "130℃": {
+              "local_target_temp": "130"
+            },
+            "135℃": {
+              "local_target_temp": "135"
+            },
+            "140℃": {
+              "local_target_temp": "140"
+            },
+            "145℃": {
+              "local_target_temp": "145"
+            },
+            "150℃": {
+              "local_target_temp": "150"
+            },
+            "155℃": {
+              "local_target_temp": "155"
+            },
+            "160℃": {
+              "local_target_temp": "160"
+            },
+            "165℃": {
+              "local_target_temp": "165"
+            },
+            "170℃": {
+              "local_target_temp": "170"
+            },
+            "175℃": {
+              "local_target_temp": "175"
+            },
+            "180℃": {
+              "local_target_temp": "180"
+            },
+            "185℃": {
+              "local_target_temp": "185"
+            },
+            "190℃": {
+              "local_target_temp": "190"
+            },
+            "195℃": {
+              "local_target_temp": "195"
+            },
+            "200℃": {
+              "local_target_temp": "200"
+            }
+          }
+        },
+        "set_work_time_select": {
+          "name": "工作时长调节",
+          "attribute": "local_set_work_time_sec",
+          "default_value": "900",
+          "options": {
+            "1分钟": {
+              "local_set_work_time_sec": "60"
+            },
+            "2分钟": {
+              "local_set_work_time_sec": "120"
+            },
+            "3分钟": {
+              "local_set_work_time_sec": "180"
+            },
+            "4分钟": {
+              "local_set_work_time_sec": "240"
+            },
+            "5分钟": {
+              "local_set_work_time_sec": "300"
+            },
+            "6分钟": {
+              "local_set_work_time_sec": "360"
+            },
+            "7分钟": {
+              "local_set_work_time_sec": "420"
+            },
+            "8分钟": {
+              "local_set_work_time_sec": "480"
+            },
+            "9分钟": {
+              "local_set_work_time_sec": "540"
+            },
+            "10分钟": {
+              "local_set_work_time_sec": "600"
+            },
+            "11分钟": {
+              "local_set_work_time_sec": "660"
+            },
+            "12分钟": {
+              "local_set_work_time_sec": "720"
+            },
+            "13分钟": {
+              "local_set_work_time_sec": "780"
+            },
+            "14分钟": {
+              "local_set_work_time_sec": "840"
+            },
+            "15分钟": {
+              "local_set_work_time_sec": "900"
+            },
+            "16分钟": {
+              "local_set_work_time_sec": "960"
+            },
+            "17分钟": {
+              "local_set_work_time_sec": "1020"
+            },
+            "18分钟": {
+              "local_set_work_time_sec": "1080"
+            },
+            "19分钟": {
+              "local_set_work_time_sec": "1140"
+            },
+            "20分钟": {
+              "local_set_work_time_sec": "1200"
+            },
+            "21分钟": {
+              "local_set_work_time_sec": "1260"
+            },
+            "22分钟": {
+              "local_set_work_time_sec": "1320"
+            },
+            "23分钟": {
+              "local_set_work_time_sec": "1380"
+            },
+            "24分钟": {
+              "local_set_work_time_sec": "1440"
+            },
+            "25分钟": {
+              "local_set_work_time_sec": "1500"
+            },
+            "26分钟": {
+              "local_set_work_time_sec": "1560"
+            },
+            "27分钟": {
+              "local_set_work_time_sec": "1620"
+            },
+            "28分钟": {
+              "local_set_work_time_sec": "1680"
+            },
+            "29分钟": {
+              "local_set_work_time_sec": "1740"
+            },
+            "30分钟": {
+              "local_set_work_time_sec": "1800"
+            },
+            "31分钟": {
+              "local_set_work_time_sec": "1860"
+            },
+            "32分钟": {
+              "local_set_work_time_sec": "1920"
+            },
+            "33分钟": {
+              "local_set_work_time_sec": "1980"
+            },
+            "34分钟": {
+              "local_set_work_time_sec": "2040"
+            },
+            "35分钟": {
+              "local_set_work_time_sec": "2100"
+            },
+            "36分钟": {
+              "local_set_work_time_sec": "2160"
+            },
+            "37分钟": {
+              "local_set_work_time_sec": "2220"
+            },
+            "38分钟": {
+              "local_set_work_time_sec": "2280"
+            },
+            "39分钟": {
+              "local_set_work_time_sec": "2340"
+            },
+            "40分钟": {
+              "local_set_work_time_sec": "2400"
+            },
+            "41分钟": {
+              "local_set_work_time_sec": "2460"
+            },
+            "42分钟": {
+              "local_set_work_time_sec": "2520"
+            },
+            "43分钟": {
+              "local_set_work_time_sec": "2580"
+            },
+            "44分钟": {
+              "local_set_work_time_sec": "2640"
+            },
+            "45分钟": {
+              "local_set_work_time_sec": "2700"
+            },
+            "46分钟": {
+              "local_set_work_time_sec": "2760"
+            },
+            "47分钟": {
+              "local_set_work_time_sec": "2820"
+            },
+            "48分钟": {
+              "local_set_work_time_sec": "2880"
+            },
+            "49分钟": {
+              "local_set_work_time_sec": "2940"
+            },
+            "50分钟": {
+              "local_set_work_time_sec": "3000"
+            },
+            "51分钟": {
+              "local_set_work_time_sec": "3060"
+            },
+            "52分钟": {
+              "local_set_work_time_sec": "3120"
+            },
+            "53分钟": {
+              "local_set_work_time_sec": "3180"
+            },
+            "54分钟": {
+              "local_set_work_time_sec": "3240"
+            },
+            "55分钟": {
+              "local_set_work_time_sec": "3300"
+            },
+            "56分钟": {
+              "local_set_work_time_sec": "3360"
+            },
+            "57分钟": {
+              "local_set_work_time_sec": "3420"
+            },
+            "58分钟": {
+              "local_set_work_time_sec": "3480"
+            },
+            "59分钟": {
+              "local_set_work_time_sec": "3540"
+            },
+            "60分钟": {
+              "local_set_work_time_sec": "3600"
+            },
+            "75分钟": {
+              "local_set_work_time_sec": "4500"
+            },
+            "90分钟": {
+              "local_set_work_time_sec": "5400"
+            },
+            "120分钟": {
+              "local_set_work_time_sec": "7200"
+            }
+          }
+        },
+        "work_start_select": {
+          "name": "启动烹饪",
+          "options": {
+            "开始烹饪（当前温度/时长）": {
+              "work_switch": "work",
+              "work_mode": "9",
+              "bake_type": "4",
+              "diy_total_step": "1"
+            }
+          },
+          "command": {
+            "control_src": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          },
+          "include_current": [
+            "target_temp",
+            "set_work_time_sec",
+            "motor_speed",
+            "fire_power"
+          ]
+        },
+        "local_menu_select": {
+          "name": "本地菜单",
+          "attribute": "local_menu_select",
+          "default_value": "蛋挞",
+          "options": {
+            "鸡翅": {
+              "local_menu_select": "鸡翅"
+            },
+            "排骨": {
+              "local_menu_select": "排骨"
+            },
+            "叉烧": {
+              "local_menu_select": "叉烧"
+            },
+            "虾类": {
+              "local_menu_select": "虾类"
+            },
+            "鱼类": {
+              "local_menu_select": "鱼类"
+            },
+            "扒类": {
+              "local_menu_select": "扒类"
+            },
+            "杂蔬": {
+              "local_menu_select": "杂蔬"
+            },
+            "红薯": {
+              "local_menu_select": "红薯"
+            },
+            "蛋挞": {
+              "local_menu_select": "蛋挞"
+            },
+            "蛋糕": {
+              "local_menu_select": "蛋糕"
+            }
+          }
+        },
+        "menu_start_select": {
+          "name": "菜单启动",
+          "options": {
+            "鸡翅": {
+              "work_switch": "work",
+              "work_mode": "2",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "排骨": {
+              "work_switch": "work",
+              "work_mode": "34",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "叉烧": {
+              "work_switch": "work",
+              "work_mode": "35",
+              "bake_type": "3",
+              "motor_speed": "1",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "虾类": {
+              "work_switch": "work",
+              "work_mode": "19",
+              "bake_type": "0",
+              "motor_speed": "1",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "鱼类": {
+              "work_switch": "work",
+              "work_mode": "27",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "扒类": {
+              "work_switch": "work",
+              "work_mode": "7",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "杂蔬": {
+              "work_switch": "work",
+              "work_mode": "31",
+              "bake_type": "0",
+              "motor_speed": "1",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "红薯": {
+              "work_switch": "work",
+              "work_mode": "4",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "蛋挞": {
+              "work_switch": "work",
+              "work_mode": "9",
+              "bake_type": "4",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            },
+            "蛋糕": {
+              "work_switch": "work",
+              "work_mode": "5",
+              "bake_type": "4",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1"
+            }
+          },
+          "command": {
+            "control_src": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          },
+          "include_current": [
+            "target_temp",
+            "set_work_time_sec"
+          ]
+        },
+        "menu_preset_select": {
+          "name": "菜单预设同步",
+          "options": {
+            "鸡翅": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "2",
+              "target_temp": "180",
+              "set_work_time_sec": "960",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "排骨": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "34",
+              "target_temp": "170",
+              "set_work_time_sec": "1380",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "叉烧": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "35",
+              "target_temp": "170",
+              "set_work_time_sec": "1800",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "3",
+              "motor_speed": "1",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "虾类": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "19",
+              "target_temp": "180",
+              "set_work_time_sec": "600",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "1",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "鱼类": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "27",
+              "target_temp": "180",
+              "set_work_time_sec": "1080",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "扒类": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "7",
+              "target_temp": "200",
+              "set_work_time_sec": "720",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "杂蔬": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "31",
+              "target_temp": "165",
+              "set_work_time_sec": "1380",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "1",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "红薯": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "4",
+              "target_temp": "200",
+              "set_work_time_sec": "1800",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "0",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "蛋挞": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "9",
+              "target_temp": "180",
+              "set_work_time_sec": "900",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "4",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            },
+            "蛋糕": {
+              "control_src": "1",
+              "work_switch": "schedule",
+              "work_mode": "5",
+              "target_temp": "170",
+              "set_work_time_sec": "2400",
+              "set_appoint_time_sec": "3600",
+              "bake_type": "4",
+              "motor_speed": "0",
+              "fire_power": "0",
+              "diy_total_step": "1",
+              "flag_modify_temp_enable": 1,
+              "flag_modify_time_enable": 1
+            }
+          },
+          "include_current": []
+        }
+      },
+      "button": {
+        "work_restore": {
+          "name": "恢复180度15分钟",
+          "icon": "mdi:restore",
+          "command": {
+            "control_src": "1",
+            "work_mode": "9",
+            "work_switch": "modifyParam",
+            "flag_modify_temp_enable": 1,
+            "target_temp": "180",
+            "flag_modify_time_enable": 1,
+            "set_work_time_sec": "900",
+            "bake_type": "4",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "menu_type": "0",
+            "diy_total_step": "1"
+          }
+        },
+        "work_pause": {
+          "name": "暂停",
+          "icon": "mdi:pause",
+          "command": {
+            "control_src": "1",
+            "work_switch": "pause"
+          }
+        },
+        "work_continue": {
+          "name": "继续烹饪",
+          "icon": "mdi:play-circle",
+          "command": {
+            "control_src": "1",
+            "work_switch": "keepWork"
+          }
+        },
+        "work_stop": {
+          "name": "停止待机",
+          "icon": "mdi:stop",
+          "command": {
+            "control_src": "1",
+            "work_switch": "standby"
+          }
+        }
+      },
+      "switch": {
+        "start_chicken_wings_switch": {
+          "name": "启动-鸡翅",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "2",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_spare_ribs_switch": {
+          "name": "启动-排骨",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "34",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_char_siu_switch": {
+          "name": "启动-叉烧",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "35",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "3",
+            "motor_speed": "1",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_shrimp_switch": {
+          "name": "启动-虾类",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "19",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "1",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_fish_switch": {
+          "name": "启动-鱼类",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "27",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_grill_switch": {
+          "name": "启动-扒类",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "7",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_veg_switch": {
+          "name": "启动-杂蔬",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "31",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "1",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_sweet_potato_switch": {
+          "name": "启动-红薯",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "4",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "0",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_egg_tart_switch": {
+          "name": "启动-蛋挞",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "9",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "4",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        },
+        "start_cake_switch": {
+          "name": "启动-蛋糕",
+          "attribute": "flag_modify_time_enable",
+          "command": {
+            "control_src": "1",
+            "work_switch": "work",
+            "work_mode": "5",
+            "target_temp": "{local_target_temp}",
+            "set_work_time_sec": "{local_set_work_time_sec}",
+            "bake_type": "4",
+            "motor_speed": "0",
+            "fire_power": "0",
+            "diy_total_step": "1",
+            "flag_modify_temp_enable": 1,
+            "flag_modify_time_enable": 1
+          }
+        }
+      }
+    }
+  }
+}

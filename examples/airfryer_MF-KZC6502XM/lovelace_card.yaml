@@ -1,0 +1,91 @@
+type: grid
+cards:
+- type: heading
+  heading: 美的空气炸锅 MF-KZC6502XM
+  icon: mdi:air-fryer
+  heading_style: subtitle
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: button
+    name: 开始
+    icon: mdi:play
+    show_state: false
+    show_icon: true
+    show_name: true
+    tap_action:
+      action: perform-action
+      perform_action: script.airfryer_start_selected_menu
+      target: {}
+  - type: button
+    name: 暂停
+    icon: mdi:pause
+    show_state: false
+    show_icon: true
+    show_name: true
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target:
+        entity_id: button.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_zan_ting
+  - type: button
+    name: 继续
+    icon: mdi:play-circle
+    show_state: false
+    show_icon: true
+    show_name: true
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target:
+        entity_id: button.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_ji_xu_peng_ren
+  - type: button
+    name: 停止
+    icon: mdi:stop
+    show_state: false
+    show_icon: true
+    show_name: true
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target:
+        entity_id: button.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_ting_zhi_dai_ji
+- type: entities
+  title: 本地菜单与参数
+  state_color: true
+  entities:
+  - entity: select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_ben_di_cai_dan_mo_shi
+    name: 本地菜单（仅本地预设，点开始才下发）
+  - entity: select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_mu_biao_wen_du_diao_jie
+    name: 目标温度
+  - entity: select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_gong_zuo_shi_chang_diao_jie
+    name: 工作时长
+- type: entities
+  state_color: true
+  entities:
+  - entity: binary_sensor.kong_qi_zha_guo_she_bei_zhuang_tai
+    name: 设备在线
+  - entity: sensor.kong_qi_zha_guo_gong_zuo_zhuang_tai
+    name: 工作状态
+  - entity: sensor.kong_qi_zha_guo_gong_zuo_mo_shi
+    name: 工作模式
+  - entity: sensor.kong_qi_zha_guo_cai_dan_lei_xing
+    name: 菜单类型
+  - entity: sensor.kong_qi_zha_guo_dang_qian_wen_du
+    name: 当前温度
+  - entity: sensor.kong_qi_zha_guo_mu_biao_wen_du
+    name: 目标温度
+  - entity: sensor.kong_qi_zha_guo_sheng_yu_gong_zuo_shi_jian
+    name: 剩余工作时间
+  - entity: sensor.kong_qi_zha_guo_she_ding_gong_zuo_shi_jian
+    name: 设定工作时间
+  - entity: sensor.kong_qi_zha_guo_huo_li
+    name: 火力
+  - entity: sensor.kong_qi_zha_guo_feng_shan_zhuan_su
+    name: 风扇转速
+  - entity: sensor.kong_qi_zha_guo_cuo_wu_ma
+    name: 错误码
+  - entity: button.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_li_ji_shua_xin
+    name: 立即刷新
+  title: 美的空气炸锅 · MF-KZC6502XM

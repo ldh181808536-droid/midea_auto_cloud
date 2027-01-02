@@ -24,6 +24,7 @@ Get devices from MSmartHome/Midea Meiju homes through the network and control th
 - T0x17 Laundry Machine
 - T0x21 Central Air Conditioning Gateway
 - T0x24 Electric Oven
+- T0x33 Air Fryer (MF-KZC6502XM local menu/start customization example, see [examples/airfryer_MF-KZC6502XM](examples/airfryer_MF-KZC6502XM/README.md))
 - T0x26 Bath Heater
 - T0x35 Meiju wall switches with two keys (SN8 `M0400008`) or three keys (SN8 `M0400009`). Each key in relay mode has its own on/off entity.
 - T0x3D Water Heater
@@ -130,6 +131,10 @@ Example profile (`mode: extend` merges onto builtin mapping; `replace` replaces 
 Platform keys under `entities` are strings (`climate` / `switch`, …). Set a key to `null` in an extend overlay to remove that builtin entry.
 
 Once your custom profile works on your setup, please consider upstreaming the reusable bits into `device_mapping/` (by `device_type` / `sn8` / `subtype`) via a Pull Request so others can benefit. External overlays are not guaranteed to stay aligned with builtin mappings forever.
+
+## Device customization examples
+
+- Midea Air Fryer MF-KZC6502XM (T0x33): local menu presets, start/pause/resume/stop, and dashboard card, see [examples/airfryer_MF-KZC6502XM](examples/airfryer_MF-KZC6502XM/README.md).
 
 ## Donation
 

@@ -1,0 +1,22 @@
+alias: 空气炸锅按所选菜单启动
+description: 完全对齐美居 App：读取 HA 本地所选菜单、目标温度、工作时长，点开始时一次性下发 work_mode + 当前温度 + 当前时长，不自动启动
+mode: queued
+max: 20
+sequence:
+- variables:
+    menu: '{{ states(''select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_ben_di_cai_dan_mo_shi'') }}'
+    start_map:
+      鸡翅: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_ji_chi
+      排骨: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_pai_gu
+      叉烧: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_cha_shao
+      虾类: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_xia_lei
+      鱼类: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_yu_lei
+      扒类: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_ba_lei
+      杂蔬: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_za_shu
+      红薯: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_hong_shu
+      蛋挞: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_dan_ta
+      蛋糕: switch.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_qi_dong_dan_gao
+    start_entity: '{{ start_map.get(menu, start_map[''蛋挞'']) }}'
+- action: switch.turn_on
+  target:
+    entity_id: '{{ start_entity }}'

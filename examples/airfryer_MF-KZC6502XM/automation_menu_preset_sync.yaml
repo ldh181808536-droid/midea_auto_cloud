@@ -1,0 +1,55 @@
+id: airfryer_menu_local_preset_sync
+alias: 空气炸锅切换本地菜单时更新预设温时
+description: 完全对齐美居 App：切换菜单只改 HA 本地预设温度/时长，不下发任何设备命令，不自动启动
+triggers:
+- platform: state
+  entity_id: select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_ben_di_cai_dan_mo_shi
+conditions:
+- condition: template
+  value_template: '{{ trigger.from_state is not none and trigger.to_state.state != trigger.from_state.state and trigger.to_state.state in [''鸡翅'',''排骨'',''叉烧'',''虾类'',''鱼类'',''扒类'',''杂蔬'',''红薯'',''蛋挞'',''蛋糕''] and is_state(''sensor.kong_qi_zha_guo_gong_zuo_zhuang_tai'',''standby'') }}'
+actions:
+- variables:
+    preset_map:
+      鸡翅:
+        temp: 180℃
+        time: 16分钟
+      排骨:
+        temp: 170℃
+        time: 23分钟
+      叉烧:
+        temp: 170℃
+        time: 30分钟
+      虾类:
+        temp: 180℃
+        time: 10分钟
+      鱼类:
+        temp: 180℃
+        time: 18分钟
+      扒类:
+        temp: 200℃
+        time: 12分钟
+      杂蔬:
+        temp: 165℃
+        time: 23分钟
+      红薯:
+        temp: 200℃
+        time: 30分钟
+      蛋挞:
+        temp: 180℃
+        time: 15分钟
+      蛋糕:
+        temp: 170℃
+        time: 40分钟
+    preset: '{{ preset_map.get(trigger.to_state.state, {''temp'':''180℃'',''time'':''15分钟''}) }}'
+- action: select.select_option
+  target:
+    entity_id: select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_mu_biao_wen_du_diao_jie
+  data:
+    option: '{{ preset.temp }}'
+- action: select.select_option
+  target:
+    entity_id: select.chu_fang_mei_de_kong_qi_zha_guo_mf_kzc6502xm_gong_zuo_shi_chang_diao_jie
+  data:
+    option: '{{ preset.time }}'
+mode: single
+max: 20
